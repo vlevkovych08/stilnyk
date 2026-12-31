@@ -15,7 +15,7 @@ Subagents start with an empty head, so five agents often read the same five file
 - **No double work.** An agent can claim a task. Others see that it is taken.
 - **Finds word forms.** Searching "форма" also finds "форми", which helps in languages with endings. No embeddings and no API keys.
 - **Free helpers.** Hand simple jobs to Gemini, Groq, OpenRouter or a local Ollama model, or to a whole team of them.
-- **A live office.** `stilnyk office` opens a local 3D town: workers light up while they work, and each card becomes a honey cell.
+- **A live office.** `stilnyk office` opens a local 3D town: workers light up while they work, a click shows their progress and findings, and each card becomes a honey cell.
 
 Plain JSON files in `.stilnyk/`, no dependencies, no server to keep running. Node.js 20 or newer.
 
@@ -67,6 +67,8 @@ The lead splits the task in two. Each dispatcher splits its half again, hands th
 
 | Service | Cost | Notes, checked 31 December 2026 |
 |---|---|---|
+| `antigravity` | your Google AI plan, or free | Runs Google's `agy` app in its sandbox. Install it and sign in there first |
+| `codex` | your ChatGPT plan | Runs OpenAI's `codex exec` in read-only mode. Install it and sign in there first |
 | Gemini | free tier | Limits are shown in Google AI Studio |
 | Groq | free plan | About 100 requests a day per model. Runs OpenAI's open gpt-oss model |
 | OpenRouter | free models | 50 requests a day, 20 a minute |
@@ -74,7 +76,7 @@ The lead splits the task in two. Each dispatcher splits its half again, hands th
 | DeepSeek, OpenAI, Grok | paid | Off unless you pass `--paid` or name the service |
 
 - If a service is busy, the next one gets the question. Saved answers are reused at no cost.
-- A ChatGPT, Grok or Gemini subscription is not an API key. Stilnyk does not automate their websites.
+- A subscription is not an API key. Gemini and ChatGPT plans work through their own command line apps, which keep the login to themselves. Turn them on with `models add antigravity` or `models add codex`. Stilnyk does not automate websites.
 - Free services may keep or learn from what you send, and region rules differ. **Do not send private or client data.** Texts that look like keys are blocked, nothing else is.
 - Keys are kept in `~/.stilnyk-keys/keys.json`, readable only by you on macOS and Linux, or in environment variables such as `GROQ_API_KEY`. They are not encrypted.
 - Answers from other models can be wrong. Check them.
