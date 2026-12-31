@@ -13,6 +13,7 @@ export const HELP = `stilnyk: shared notes for a team of AI agents
   stilnyk claim <task> --by <name>      take a task so nobody repeats it
   stilnyk release <task> --by <name>    give it back when finished
   stilnyk status <worker> <idle|work|wait|done> [task] --name <name> --room <room>
+      --steps "[x] done; [>] now; [ ] next"     progress shown in the office
   stilnyk list | get <id> | remove <id>
   stilnyk export [file] | import <file>
   stilnyk models                        which AI models are connected
@@ -48,7 +49,7 @@ const show = (c) => `[${c.id}] ${c.topic}: ${c.text}${c.source ? `\n    ${c.sour
 export async function run(argv, out = console.log) {
   const { values: o, positionals: [cmd, ...rest] } = parseArgs({
     args: argv, allowPositionals: true,
-    options: { topic: { type: 'string' }, by: { type: 'string' }, file: { type: 'string' }, url: { type: 'string' }, tags: { type: 'string' }, name: { type: 'string' }, room: { type: 'string' }, root: { type: 'string' }, port: { type: 'string' }, max: { type: 'string' }, model: { type: 'string' }, with: { type: 'string' }, width: { type: 'string' }, paid: { type: 'boolean' }, fresh: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+    options: { topic: { type: 'string' }, by: { type: 'string' }, file: { type: 'string' }, url: { type: 'string' }, tags: { type: 'string' }, name: { type: 'string' }, room: { type: 'string' }, steps: { type: 'string' }, root: { type: 'string' }, port: { type: 'string' }, max: { type: 'string' }, model: { type: 'string' }, with: { type: 'string' }, width: { type: 'string' }, paid: { type: 'boolean' }, fresh: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
   });
   if (o.help || !cmd || cmd === 'help') { out(HELP); return 0; }
   if (o.root && !fs.existsSync(o.root)) throw new Error(`No such folder: ${o.root}`);
@@ -64,7 +65,7 @@ export async function run(argv, out = console.log) {
     case 'add': { const c = st.add({ topic: o.topic, text: need(text, 'text'), by: o.by, file: at(o.file), url: o.url, tags: o.tags ? o.tags.split(',') : [] }); say(c, `${c.existed ? 'Already known' : 'Saved'}: [${c.id}] ${c.topic}`); return 0; }
     case 'claim': { const c = st.claim(need(text, 'a task'), need(o.by, '--by')); say(c, c.ok ? `Yours: ${c.task}` : `Taken by ${c.by}: ${c.task}`); return c.ok ? 0 : 3; }
     case 'release': { const r = st.release(need(text, 'a task'), need(o.by, '--by')); say({ ok: r }, r ? 'Released.' : 'No such claim, or it belongs to someone else.'); return r ? 0 : 3; }
-    case 'status': { const [id, s, ...t] = rest; const a = st.status(need(id, 'a worker'), need(s, 'a status'), t.join(' '), { name: o.name, room: o.room }); say(a, `${a.name}: ${a.status}${a.task ? ', ' + a.task : ''}`); return 0; }
+    case 'status': { const [id, s, ...t] = rest; const a = st.status(need(id, 'a worker'), need(s, 'a status'), t.join(' '), { name: o.name, room: o.room, steps: o.steps?.split(';') }); say(a, `${a.name}: ${a.status}${a.task ? ', ' + a.task : ''}`); return 0; }
     case 'list': { const r = st.cards(); say(r, r.map(show).join('\n') || 'The knowledge base is empty.'); return 0; }
     case 'get': { const c = st.get(need(text, 'an id')); say(c, c ? show(c) : 'No such card.'); return c ? 0 : 3; }
     case 'remove': { const r = st.remove(need(text, 'an id')); say({ ok: r }, r ? 'Removed.' : 'No such card.'); return r ? 0 : 3; }
@@ -76,14 +77,15 @@ export async function run(argv, out = console.log) {
         const s = SERVICES[need(id, 'a service')];
         if (!s) throw new Error(`Unknown service: ${id}. Known: ${Object.keys(SERVICES).join(', ')}`);
         const patch = o.model ? { model: o.model } : {};
+        if (s.app) patch.on = true;
         if (s.env && !(o.model && keys.all()[id]?.key)) patch.key = await secret(`Get a key at ${s.keys}\n${s.free ? '' : 'This service costs money.\n'}Paste the ${s.name} key (it stays hidden): `);
         keys.set(id, patch);
-        out(`${s.name} saved.${!s.model && !o.model && s.env ? ' Now choose a model: --model <id>' : ''}`);
+        out(`${s.name} saved.${s.app ? ` It uses the login of the ${s.app} app and counts toward that plan.` : ''}${!s.model && !o.model && s.env ? ' Now choose a model: --model <id>' : ''}`);
         return 0;
       }
       if (sub === 'remove') { keys.remove(need(id, 'a service')); out('Removed.'); return 0; }
       const r = await new Models({ store: st, keys }).status();
-      say(r, r.map((m) => `${m.ready ? '●' : '○'} ${m.name.padEnd(11)}${(m.free ? 'free' : 'paid').padEnd(6)}${m.ready ? `${m.model}, today: ${m.used}${m.perDay ? ` of about ${m.perDay}` : ''}` : `${m.needs}: ${m.keys}`}`).join('\n') + '\n\nFree services may keep or learn from what you send. Do not send private data.');
+      say(r, r.map((m) => `${m.ready ? '●' : '○'} ${m.name.padEnd(11)}${(m.plan ? 'plan' : m.free ? 'free' : 'paid').padEnd(6)}${m.ready ? `${m.model}, today: ${m.used}${m.perDay ? ` of about ${m.perDay}` : ''}` : `${m.needs}: ${m.keys}`}`).join('\n') + '\n\nFree services may keep or learn from what you send. Do not send private data.');
       return 0;
     }
     case 'ask': {

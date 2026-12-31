@@ -242,7 +242,10 @@ export class Store {
     const f = path.join(this.#dir('agents'), id + '.json');
     let old = {};
     try { old = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* new worker */ }
-    const a = { id, name: clean(extra.name || old.name || id, 40), room: clean(extra.room || old.room || '', 30), status, task: clean(task, 90), at: Date.now() };
+    // Steps: "[x] done", "[>] now", "[ ] next". Left out, the old ones stay while the task is the same.
+    const steps = Array.isArray(extra.steps) ? extra.steps.slice(0, 20).map((t) => { const m = /^\s*\[([ x>])\]\s*(.+)$/i.exec(String(t)); return { text: clean(m ? m[2] : String(t), 120), state: !m || m[1] === ' ' ? 'next' : m[1] === '>' ? 'now' : 'done' }; }).filter((t) => t.text) : clean(task, 90) === old.task ? old.steps || [] : [];
+    if (steps.some((t) => looksSecret(t.text))) throw new Error('This looks like a password or a key.');
+    const a = { id, name: clean(extra.name || old.name || id, 40), room: clean(extra.room || old.room || '', 30), status, task: clean(task, 90), steps, at: Date.now() };
     this.#write(f, a);
     return a;
   }
