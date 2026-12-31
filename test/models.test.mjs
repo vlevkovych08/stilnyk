@@ -123,3 +123,30 @@ test('a key is read quietly and kept outside the project', async () => {
   if (process.platform !== 'win32') assert.equal(fs.statSync(path.join(home, 'keys.json')).mode & 0o777, 0o600);
   assert.ok(!fs.existsSync(path.join(dir, '.stilnyk')));
 });
+
+test('plan apps are off until added, run without write access and never see our keys', async () => {
+  const dir = tmp(), keys = new Keys(path.join(dir, 'home')), store = new Store(dir), seen = [];
+  const runner = async (c, cwd) => { seen.push({ ...c, cwd }); return c.file === 'codex' ? 'from chatgpt\n' : JSON.stringify({ status: 'SUCCESS', response: 'from gemini', usage: { total_tokens: 5 } }); };
+  const services = { codex: SERVICES.codex, antigravity: SERVICES.antigravity };
+  await assert.rejects(new Models({ store, keys, services, runner }).ask('hi'), /No model is connected/);
+  keys.set('codex', { on: true }); keys.set('antigravity', { on: true });
+  const m = new Models({ store, keys, services, runner });
+  assert.equal((await m.ask('hi "there" & more', { only: 'codex' })).text, 'from chatgpt');
+  assert.equal((await m.ask('hi', { only: 'antigravity' })).text, 'from gemini');
+  assert.ok(seen[0].args.includes('read-only') && !seen[0].args.join(' ').includes('there'), 'the question goes through stdin');
+  assert.ok(seen[1].args.includes('--sandbox') && !seen[1].args.some((a) => /dangerously/.test(a)));
+  assert.ok(seen.every((c) => c.cwd !== dir && !fs.existsSync(c.cwd)), 'temporary folders are gone');
+  process.env.GROQ_API_KEY = 'hidden-value';
+  const { runApp } = await import('../src/models.mjs');
+  const out = await runApp({ file: process.execPath, args: ['-p', 'process.env.GROQ_API_KEY || "none"'], shell: false }, dir, 9000);
+  delete process.env.GROQ_API_KEY;
+  assert.equal(out.trim(), 'none');
+  await assert.rejects(runApp({ file: 'no-such-app-here', args: [], shell: false }, dir, 9000), /not installed/);
+});
+
+test('progress steps are kept for the same task and cleared for a new one', () => {
+  const s = new Store(tmp());
+  assert.deepEqual(s.status('web', 'work', 'Page', { steps: ['[x] one', '[>] two', '[ ] three', 'four'] }).steps.map((x) => x.state), ['done', 'now', 'next', 'next']);
+  assert.equal(s.status('web', 'done', 'Page').steps.length, 4);
+  assert.equal(s.status('web', 'work', 'Other').steps.length, 0);
+});
