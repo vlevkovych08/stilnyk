@@ -1,0 +1,9 @@
+{
+  "name": "stilnyk",
+  "version": "0.1.0",
+  "description": "Shared notes for a team of agents: one studies a file, the rest read a short card.",
+  "author": { "name": "Brightmark Studio" },
+  "license": "MIT",
+  "homepage": "https://github.com/vlevkovych08/stilnyk",
+  "keywords": ["subagents", "knowledge-base", "memory", "mcp"]
+}
