@@ -1,0 +1,7 @@
+{
+  "description": "Gives new sessions and subagents a digest of the shared notes",
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hook.mjs"], "timeout": 10 }] }],
+    "SubagentStart": [{ "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hook.mjs"], "timeout": 10 }] }]
+  }
+}
