@@ -1,0 +1,16 @@
+{
+  "name": "stilnyk",
+  "version": "0.1.0",
+  "description": "Shared notes for a team of AI agents: one studies a file, the rest read a short card. Claude Code plugin, MCP server, CLI and a live 3D office.",
+  "type": "module",
+  "bin": { "stilnyk": "bin/stilnyk.mjs" },
+  "exports": "./src/store.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" },
+  "files": ["bin", "src", "web", "skills", "hooks", ".claude-plugin", ".mcp.json", "README.md", "README.uk.md", "LICENSE"],
+  "keywords": ["claude-code", "claude-code-plugin", "mcp", "subagents", "agents", "knowledge-base", "memory"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/vlevkovych08/stilnyk.git" },
+  "homepage": "https://github.com/vlevkovych08/stilnyk",
+  "author": "Brightmark Studio"
+}
