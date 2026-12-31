@@ -1,0 +1,6 @@
+{
+  "name": "stilnyk",
+  "description": "Shared notes for a team of agents",
+  "owner": { "name": "Brightmark Studio" },
+  "plugins": [{ "name": "stilnyk", "source": "./", "description": "Shared notes for a team of agents, with a live 3D office." }]
+}
