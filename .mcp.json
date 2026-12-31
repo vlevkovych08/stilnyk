@@ -1,0 +1,1 @@
+{ "mcpServers": { "stilnyk": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/stilnyk.mjs", "mcp"] } } }
