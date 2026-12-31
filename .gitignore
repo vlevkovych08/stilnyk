@@ -1,0 +1,4 @@
+node_modules/
+.stilnyk/
+*.log
+.DS_Store
